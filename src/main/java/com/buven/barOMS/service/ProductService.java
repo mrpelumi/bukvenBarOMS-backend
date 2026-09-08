@@ -2,9 +2,10 @@ package com.buven.barOMS.service;
 
 import com.buven.barOMS.dto.ProductRequest;
 import com.buven.barOMS.dto.ProductResponse;
-import com.buven.barOMS.entity.Category;
+import com.buven.barOMS.dto.ProductStatusUpdateRequest;
+import com.buven.barOMS.dto.ProductUpdateRequest;
 import com.buven.barOMS.entity.Product;
-import com.buven.barOMS.entity.UnitOfPrice;
+import com.buven.barOMS.mapper.ProductMapper;
 import com.buven.barOMS.repository.ProductRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -16,9 +17,11 @@ import java.util.List;
 @Service
 public class ProductService {
     private final ProductRepository productRepository;
+    private final ProductMapper productMapper;
 
-    public ProductService(ProductRepository productRepository) {
+    public ProductService(ProductRepository productRepository, ProductMapper productMapper) {
         this.productRepository = productRepository;
+        this.productMapper = productMapper;
     }
 
     @Transactional
@@ -27,50 +30,73 @@ public class ProductService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Product SKU already exists.");
         }
 
-        Product product = new Product();
-        product.setActive(request.active());
-        product.setProductImageUrl(request.productImageUrl());
-        product.setName(request.name());
-        product.setSku(request.sku());
-        product.setDescription(request.description());
-        product.setCategory(Category.fromLabel(request.category()));
-        product.setBrand(request.brand());
-        product.setUnitOfPrice(UnitOfPrice.fromLabel(request.unitOfPrice()));
-        product.setCostPrice(request.costPrice());
-        product.setSellingPrice(request.sellingPrice());
-        product.setMinStockLevel(request.minStockLevel());
-        product.setReorderLevel(request.reorderLevel());
-        product.setMaxStockLevel(request.maxStockLevel());
+        Product product = productMapper.toEntity(request);
+        validateProductRules(product);
 
-        return toResponse(productRepository.save(product));
+        return productMapper.toResponse(productRepository.save(product));
     }
 
     @Transactional(readOnly = true)
     public List<ProductResponse> getProducts() {
-        return productRepository.findAll()
+        return productRepository.findAllByOrderByUpdatedAtDesc()
                 .stream()
-                .map(this::toResponse)
+                .map(productMapper::toResponse)
                 .toList();
     }
 
-    private ProductResponse toResponse(Product product) {
-        return new ProductResponse(
-                product.getId().toString(),
-                product.getActive(),
-                product.getProductImageUrl(),
-                product.getName(),
-                product.getSku(),
-                product.getDescription(),
-                product.getCategory().getCategoryLabel(),
-                product.getBrand(),
-                product.getUnitOfPrice().getUnitLabel(),
-                product.getCostPrice(),
-                product.getSellingPrice(),
-                product.getMinStockLevel(),
-                product.getReorderLevel(),
-                product.getMaxStockLevel(),
-                product.getCreatedAt(),
-                product.getUpdatedAt()
-        );
+    @Transactional(readOnly = true)
+    public ProductResponse getProductBySku(String sku) {
+        return productMapper.toResponse(findProductBySku(sku));
     }
+
+    @Transactional
+    public ProductResponse updateProductBySku(String sku, ProductUpdateRequest request) {
+        Product product = findProductBySku(sku);
+
+        productMapper.updateProductFromRequest(request, product);
+        validateProductRules(product);
+
+        return productMapper.toResponse(productRepository.save(product));
+    }
+
+    @Transactional
+    public ProductResponse updateProductStatusBySku(String sku, ProductStatusUpdateRequest request) {
+        Product product = findProductBySku(sku);
+
+        product.setActive(request.active());
+
+        return productMapper.toResponse(productRepository.save(product));
+    }
+
+    private Product findProductBySku(String sku) {
+        return productRepository.findBySkuIgnoreCase(sku)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Product not found for SKU: " + sku
+                ));
+    }
+
+    private void validateProductRules(Product product) {
+        if (product.getSellingPrice().compareTo(product.getCostPrice()) <= 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Selling price should be higher than cost price."
+            );
+        }
+
+        if (product.getReorderLevel() < product.getMinStockLevel()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Reorder level should be at least the minimum stock level."
+            );
+        }
+
+        if (product.getMaxStockLevel() < product.getReorderLevel()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Maximum stock should be at least the reorder level."
+            );
+        }
+    }
+
 }

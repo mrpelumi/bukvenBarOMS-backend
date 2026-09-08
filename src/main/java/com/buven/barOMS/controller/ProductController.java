@@ -2,10 +2,14 @@ package com.buven.barOMS.controller;
 
 import com.buven.barOMS.dto.ProductRequest;
 import com.buven.barOMS.dto.ProductResponse;
+import com.buven.barOMS.dto.ProductStatusUpdateRequest;
+import com.buven.barOMS.dto.ProductUpdateRequest;
 import com.buven.barOMS.service.ProductService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -32,5 +36,26 @@ public class ProductController {
     @GetMapping
     public List<ProductResponse> getProducts() {
         return productService.getProducts();
+    }
+
+    @GetMapping("/{sku}")
+    public ProductResponse getProductBySku(@PathVariable String sku) {
+        return productService.getProductBySku(sku);
+    }
+
+    @PatchMapping("/{sku}")
+    public ProductResponse updateProductBySku(
+            @PathVariable String sku,
+            @Valid @RequestBody ProductUpdateRequest request
+    ) {
+        return productService.updateProductBySku(sku, request);
+    }
+
+    @PatchMapping("/{sku}/status")
+    public ProductResponse updateProductStatusBySku(
+            @PathVariable String sku,
+            @Valid @RequestBody ProductStatusUpdateRequest request
+    ) {
+        return productService.updateProductStatusBySku(sku, request);
     }
 }
