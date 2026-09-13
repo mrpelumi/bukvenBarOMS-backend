@@ -3,16 +3,16 @@ package com.buven.barOMS.service;
 import com.buven.barOMS.dto.ExpenseRequest;
 import com.buven.barOMS.dto.ExpenseResponse;
 import com.buven.barOMS.dto.ExpenseStatusUpdateRequest;
+import com.buven.barOMS.dto.PaginatedResponse;
 import com.buven.barOMS.entity.Expense;
 import com.buven.barOMS.entity.ExpenseStatus;
 import com.buven.barOMS.mapper.ExpenseMapper;
 import com.buven.barOMS.repository.ExpenseRepository;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-
-import java.util.List;
 
 @Service
 public class ExpenseService {
@@ -25,11 +25,9 @@ public class ExpenseService {
     }
 
     @Transactional(readOnly = true)
-    public List<ExpenseResponse> getExpenses() {
-        return expenseRepository.findAllByOrderByCreatedAtDesc()
-                .stream()
-                .map(expenseMapper::toResponse)
-                .toList();
+    public PaginatedResponse<ExpenseResponse> getExpenses(int page) {
+        return PaginatedResponse.from(expenseRepository.findAllByOrderByCreatedAtDesc(pageable(page))
+                .map(expenseMapper::toResponse));
     }
 
     @Transactional(readOnly = true)
@@ -56,5 +54,9 @@ public class ExpenseService {
     private Expense findExpenseByNumber(String expenseNumber) {
         return expenseRepository.findByExpenseNumberIgnoreCase(expenseNumber)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Expense not found: " + expenseNumber));
+    }
+
+    private PageRequest pageable(int page) {
+        return PageRequest.of(Math.max(page, 0), 10);
     }
 }

@@ -2,6 +2,7 @@ package com.buven.barOMS.service;
 
 import com.buven.barOMS.dto.CreateSalesBatchItemRequest;
 import com.buven.barOMS.dto.CreateSalesBatchRequest;
+import com.buven.barOMS.dto.PaginatedResponse;
 import com.buven.barOMS.dto.SalesBatchResponse;
 import com.buven.barOMS.entity.Product;
 import com.buven.barOMS.entity.ReceivingLocation;
@@ -17,6 +18,7 @@ import com.buven.barOMS.repository.ProductRepository;
 import com.buven.barOMS.repository.SalesBatchRepository;
 import com.buven.barOMS.repository.StockItemRepository;
 import com.buven.barOMS.repository.StockMovementRepository;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,11 +59,9 @@ public class SalesBatchService {
     }
 
     @Transactional(readOnly = true)
-    public List<SalesBatchResponse> getSalesBatches() {
-        return salesBatchRepository.findAllByOrderByCreatedAtDesc()
-                .stream()
-                .map(salesBatchMapper::toResponse)
-                .toList();
+    public PaginatedResponse<SalesBatchResponse> getSalesBatches(int page) {
+        return PaginatedResponse.from(salesBatchRepository.findAllByOrderByCreatedAtDesc(pageable(page))
+                .map(salesBatchMapper::toResponse));
     }
 
     @Transactional
@@ -172,5 +172,9 @@ public class SalesBatchService {
 
         return "SAL-BAT-" + now.getYear() + "-"
                 + Long.toString(System.nanoTime(), 36).toUpperCase(Locale.ROOT);
+    }
+
+    private PageRequest pageable(int page) {
+        return PageRequest.of(Math.max(page, 0), 10);
     }
 }

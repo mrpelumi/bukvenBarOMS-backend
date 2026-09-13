@@ -1,5 +1,6 @@
 package com.buven.barOMS.service;
 
+import com.buven.barOMS.dto.PaginatedResponse;
 import com.buven.barOMS.dto.ProductRequest;
 import com.buven.barOMS.dto.ProductResponse;
 import com.buven.barOMS.dto.ProductStatusUpdateRequest;
@@ -7,12 +8,11 @@ import com.buven.barOMS.dto.ProductUpdateRequest;
 import com.buven.barOMS.entity.Product;
 import com.buven.barOMS.mapper.ProductMapper;
 import com.buven.barOMS.repository.ProductRepository;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-
-import java.util.List;
 
 @Service
 public class ProductService {
@@ -37,11 +37,9 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
-    public List<ProductResponse> getProducts() {
-        return productRepository.findAllByOrderByUpdatedAtDesc()
-                .stream()
-                .map(productMapper::toResponse)
-                .toList();
+    public PaginatedResponse<ProductResponse> getProducts(int page) {
+        return PaginatedResponse.from(productRepository.findAllByOrderByUpdatedAtDesc(pageable(page))
+                .map(productMapper::toResponse));
     }
 
     @Transactional(readOnly = true)
@@ -74,6 +72,10 @@ public class ProductService {
                         HttpStatus.NOT_FOUND,
                         "Product not found for SKU: " + sku
                 ));
+    }
+
+    private PageRequest pageable(int page) {
+        return PageRequest.of(Math.max(page, 0), 10);
     }
 
     private void validateProductRules(Product product) {

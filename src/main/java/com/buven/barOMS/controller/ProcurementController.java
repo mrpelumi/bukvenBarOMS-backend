@@ -1,5 +1,6 @@
 package com.buven.barOMS.controller;
 
+import com.buven.barOMS.dto.PaginatedResponse;
 import com.buven.barOMS.dto.ProcurementRequest;
 import com.buven.barOMS.dto.ProcurementResponse;
 import com.buven.barOMS.dto.ProcurementStatusUpdateRequest;
@@ -17,8 +18,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-
 @RestController
 @RequestMapping("/procurement")
 public class ProcurementController {
@@ -35,8 +34,11 @@ public class ProcurementController {
     }
 
     @GetMapping
-    public List<ProcurementResponse> getPurchaseOrders(@RequestParam(required = false) String status) {
-        return procurementService.getPurchaseOrders(status);
+    public PaginatedResponse<ProcurementResponse> getPurchaseOrders(
+            @RequestParam(required = false) String status,
+            @RequestParam(defaultValue = "0") int page
+    ) {
+        return procurementService.getPurchaseOrders(status, page);
     }
 
     @GetMapping("/{purchaseOrderNumber}")

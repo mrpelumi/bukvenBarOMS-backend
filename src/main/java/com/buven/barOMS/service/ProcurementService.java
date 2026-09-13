@@ -1,5 +1,6 @@
 package com.buven.barOMS.service;
 
+import com.buven.barOMS.dto.PaginatedResponse;
 import com.buven.barOMS.dto.ProcurementOrderItemRequest;
 import com.buven.barOMS.dto.ProcurementRequest;
 import com.buven.barOMS.dto.ProcurementResponse;
@@ -13,6 +14,8 @@ import com.buven.barOMS.entity.ReceivingLocation;
 import com.buven.barOMS.mapper.ProcurementMapper;
 import com.buven.barOMS.repository.ProcurementRepository;
 import com.buven.barOMS.repository.ProductRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -58,15 +61,12 @@ public class ProcurementService {
     }
 
     @Transactional(readOnly = true)
-    public List<ProcurementResponse> getPurchaseOrders(String status) {
-        List<ProcurementOrder> procurementOrders = status == null || status.isBlank()
-                ? procurementRepository.findAllByOrderByUpdatedAtDesc()
-                : findPurchaseOrdersByStatus(status);
+    public PaginatedResponse<ProcurementResponse> getPurchaseOrders(String status, int page) {
+        Page<ProcurementOrder> procurementOrders = status == null || status.isBlank()
+                ? procurementRepository.findAllByOrderByUpdatedAtDesc(pageable(page))
+                : findPurchaseOrdersByStatus(status, page);
 
-        return procurementOrders
-                .stream()
-                .map(procurementMapper::toResponse)
-                .toList();
+        return PaginatedResponse.from(procurementOrders.map(procurementMapper::toResponse));
     }
 
     @Transactional(readOnly = true)
@@ -125,14 +125,14 @@ public class ProcurementService {
         procurementOrder.setStockPosted(true);
     }
 
-    private List<ProcurementOrder> findPurchaseOrdersByStatus(String status) {
+    private Page<ProcurementOrder> findPurchaseOrdersByStatus(String status, int page) {
         ProcurementStatus procurementStatus = ProcurementStatus.fromValue(status);
 
-        if (procurementStatus == ProcurementStatus.PENDING_APPROVAL) {
-            return procurementRepository.findTop2ByStatusOrderByUpdatedAtDesc(procurementStatus);
-        }
+        return procurementRepository.findAllByStatusOrderByUpdatedAtDesc(procurementStatus, pageable(page));
+    }
 
-        return procurementRepository.findAllByStatusOrderByUpdatedAtDesc(procurementStatus);
+    private PageRequest pageable(int page) {
+        return PageRequest.of(Math.max(page, 0), 10);
     }
 
     private ProcurementOrder findPurchaseOrderByNumber(String purchaseOrderNumber) {

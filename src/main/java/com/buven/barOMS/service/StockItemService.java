@@ -1,5 +1,6 @@
 package com.buven.barOMS.service;
 
+import com.buven.barOMS.dto.PaginatedResponse;
 import com.buven.barOMS.dto.StockItemResponse;
 import com.buven.barOMS.dto.StockAdjustmentRequest;
 import com.buven.barOMS.dto.StockMovementResponse;
@@ -18,6 +19,7 @@ import com.buven.barOMS.mapper.StockMovementMapper;
 import com.buven.barOMS.repository.ProductRepository;
 import com.buven.barOMS.repository.StockMovementRepository;
 import com.buven.barOMS.repository.StockItemRepository;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,11 +54,9 @@ public class StockItemService {
     }
 
     @Transactional(readOnly = true)
-    public List<StockItemResponse> getStockItems() {
-        return stockItemRepository.findAllByOrderByUpdatedAtDesc()
-                .stream()
-                .map(stockItemMapper::toResponse)
-                .toList();
+    public PaginatedResponse<StockItemResponse> getStockItems(int page) {
+        return PaginatedResponse.from(stockItemRepository.findAllByOrderByUpdatedAtDesc(pageable(page))
+                .map(stockItemMapper::toResponse));
     }
 
     @Transactional
@@ -338,6 +338,10 @@ public class StockItemService {
         stockItem.setMaxStockLevel(product.getMaxStockLevel());
 
         return stockItem;
+    }
+
+    private PageRequest pageable(int page) {
+        return PageRequest.of(Math.max(page, 0), 10);
     }
 
     private record AdjustmentQuantity(Integer quantity, StockMovementDirection direction) {

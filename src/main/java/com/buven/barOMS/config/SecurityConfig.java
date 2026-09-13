@@ -25,6 +25,8 @@ public class SecurityConfig {
                         .requestMatchers("/inventory/**").permitAll()
                         .requestMatchers("/sales/**").permitAll()
                         .requestMatchers("/expenses/**").permitAll()
+                        .requestMatchers("/reports/**").permitAll()
+                        .requestMatchers("/dashboard/**").permitAll()
                         .requestMatchers(
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",
