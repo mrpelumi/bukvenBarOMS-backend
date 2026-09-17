@@ -7,10 +7,12 @@ import com.buven.barOMS.dto.SalesPerformanceResponse;
 import com.buven.barOMS.service.SalesBatchService;
 import com.buven.barOMS.service.SalesPerformanceService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -41,7 +43,10 @@ public class SalesController {
 
     @PostMapping("/batches")
     @ResponseStatus(HttpStatus.CREATED)
-    public SalesBatchResponse createSalesBatch(@Valid @RequestBody CreateSalesBatchRequest request) {
-        return salesBatchService.createSalesBatch(request);
+    public SalesBatchResponse createSalesBatch(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorizationHeader,
+            @Valid @RequestBody CreateSalesBatchRequest request
+    ) {
+        return salesBatchService.createSalesBatch(request, authorizationHeader);
     }
 }

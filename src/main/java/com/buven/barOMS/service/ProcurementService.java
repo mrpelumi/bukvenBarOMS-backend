@@ -31,24 +31,29 @@ public class ProcurementService {
     private final ProductRepository productRepository;
     private final ProcurementMapper procurementMapper;
     private final StockItemService stockItemService;
+    private final CurrentUserService currentUserService;
 
     public ProcurementService(
             ProcurementRepository procurementRepository,
             ProductRepository productRepository,
             ProcurementMapper procurementMapper,
-            StockItemService stockItemService
+            StockItemService stockItemService,
+            CurrentUserService currentUserService
     ) {
         this.procurementRepository = procurementRepository;
         this.productRepository = productRepository;
         this.procurementMapper = procurementMapper;
         this.stockItemService = stockItemService;
+        this.currentUserService = currentUserService;
     }
 
     @Transactional
-    public ProcurementResponse createPurchaseOrder(ProcurementRequest request) {
+    public ProcurementResponse createPurchaseOrder(ProcurementRequest request, String authorizationHeader) {
         validateUniqueProducts(request.items());
+        String ownerId = currentUserService.currentUser(authorizationHeader).ownerId();
 
         ProcurementOrder procurementOrder = new ProcurementOrder();
+        procurementOrder.setOwnerId(ownerId);
         procurementOrder.setPurchaseNeed(request.purchaseNeed());
         procurementOrder.setSupplier(request.supplier());
         procurementOrder.setExpectedDelivery(request.expectedDelivery());
@@ -77,8 +82,10 @@ public class ProcurementService {
     @Transactional
     public ProcurementResponse updatePurchaseOrderByNumber(
             String purchaseOrderNumber,
-            ProcurementUpdateRequest request
+            ProcurementUpdateRequest request,
+            String authorizationHeader
     ) {
+        String ownerId = currentUserService.currentUser(authorizationHeader).ownerId();
         validateUniqueProducts(request.items());
 
         ProcurementOrder procurementOrder = findPurchaseOrderByNumber(purchaseOrderNumber);
@@ -98,7 +105,7 @@ public class ProcurementService {
                 .stream()
                 .map(this::toEntity)
                 .toList());
-        postStockIfReceived(procurementOrder);
+        postStockIfReceived(procurementOrder, ownerId);
 
         return procurementMapper.toResponse(procurementRepository.save(procurementOrder));
     }
@@ -106,22 +113,24 @@ public class ProcurementService {
     @Transactional
     public ProcurementResponse updatePurchaseOrderStatusByNumber(
             String purchaseOrderNumber,
-            ProcurementStatusUpdateRequest request
+            ProcurementStatusUpdateRequest request,
+            String authorizationHeader
     ) {
+        String ownerId = currentUserService.currentUser(authorizationHeader).ownerId();
         ProcurementOrder procurementOrder = findPurchaseOrderByNumber(purchaseOrderNumber);
         procurementOrder.setStatus(ProcurementStatus.fromValue(request.status()));
-        postStockIfReceived(procurementOrder);
+        postStockIfReceived(procurementOrder, ownerId);
 
         return procurementMapper.toResponse(procurementRepository.save(procurementOrder));
     }
 
-    private void postStockIfReceived(ProcurementOrder procurementOrder) {
+    private void postStockIfReceived(ProcurementOrder procurementOrder, String ownerId) {
         if (procurementOrder.getStatus() != ProcurementStatus.RECEIVED
                 || Boolean.TRUE.equals(procurementOrder.getStockPosted())) {
             return;
         }
 
-        stockItemService.receivePurchaseOrder(procurementOrder);
+        stockItemService.receivePurchaseOrder(procurementOrder, ownerId);
         procurementOrder.setStockPosted(true);
     }
 

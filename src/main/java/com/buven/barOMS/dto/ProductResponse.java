@@ -7,6 +7,7 @@ public record ProductResponse(
         String id,
         Boolean active,
         String productImageUrl,
+        String ownerId,
         String name,
         String sku,
         String description,

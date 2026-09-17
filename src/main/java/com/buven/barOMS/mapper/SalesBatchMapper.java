@@ -14,6 +14,7 @@ public class SalesBatchMapper {
         return new SalesBatchResponse(
                 salesBatch.getId().toString(),
                 salesBatch.getBatchNumber(),
+                salesBatch.getOwnerId(),
                 salesBatch.getStatus().getLabel(),
                 salesBatch.getItems().stream().map(this::toItemResponse).toList(),
                 salesBatch.getPayments().stream().map(this::toPaymentResponse).toList(),

@@ -18,19 +18,26 @@ import org.springframework.web.server.ResponseStatusException;
 public class ProductService {
     private final ProductRepository productRepository;
     private final ProductMapper productMapper;
+    private final CurrentUserService currentUserService;
 
-    public ProductService(ProductRepository productRepository, ProductMapper productMapper) {
+    public ProductService(
+            ProductRepository productRepository,
+            ProductMapper productMapper,
+            CurrentUserService currentUserService
+    ) {
         this.productRepository = productRepository;
         this.productMapper = productMapper;
+        this.currentUserService = currentUserService;
     }
 
     @Transactional
-    public ProductResponse createProduct(ProductRequest request) {
+    public ProductResponse createProduct(ProductRequest request, String authorizationHeader) {
         if (productRepository.existsBySkuIgnoreCase(request.sku())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Product SKU already exists.");
         }
 
         Product product = productMapper.toEntity(request);
+        product.setOwnerId(currentUserService.currentUser(authorizationHeader).ownerId());
         validateProductRules(product);
 
         return productMapper.toResponse(productRepository.save(product));

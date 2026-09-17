@@ -14,6 +14,7 @@ public interface ExpenseMapper {
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "expenseNumber", ignore = true)
+    @Mapping(target = "ownerId", ignore = true)
     @Mapping(target = "category", source = "category", qualifiedByName = "categoryFromLabel")
     @Mapping(target = "requester", source = "requester", qualifiedByName = "trim")
     @Mapping(target = "description", source = "description", qualifiedByName = "trim")

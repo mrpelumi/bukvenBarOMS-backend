@@ -38,6 +38,8 @@ public class StockMovement {
     @JoinColumn(name = "product_id", nullable = false)
     private Product product;
 
+    private String ownerId;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private ReceivingLocation location;

@@ -7,6 +7,7 @@ import java.time.OffsetDateTime;
 public record ExpenseResponse(
         String id,
         String expenseNumber,
+        String ownerId,
         String category,
         LocalDate expenseDate,
         String requester,

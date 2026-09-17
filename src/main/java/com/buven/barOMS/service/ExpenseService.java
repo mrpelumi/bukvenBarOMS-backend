@@ -18,10 +18,16 @@ import org.springframework.web.server.ResponseStatusException;
 public class ExpenseService {
     private final ExpenseRepository expenseRepository;
     private final ExpenseMapper expenseMapper;
+    private final CurrentUserService currentUserService;
 
-    public ExpenseService(ExpenseRepository expenseRepository, ExpenseMapper expenseMapper) {
+    public ExpenseService(
+            ExpenseRepository expenseRepository,
+            ExpenseMapper expenseMapper,
+            CurrentUserService currentUserService
+    ) {
         this.expenseRepository = expenseRepository;
         this.expenseMapper = expenseMapper;
+        this.currentUserService = currentUserService;
     }
 
     @Transactional(readOnly = true)
@@ -36,8 +42,9 @@ public class ExpenseService {
     }
 
     @Transactional
-    public ExpenseResponse createExpense(ExpenseRequest request) {
+    public ExpenseResponse createExpense(ExpenseRequest request, String authorizationHeader) {
         Expense expense = expenseMapper.toEntity(request);
+        expense.setOwnerId(currentUserService.currentUser(authorizationHeader).ownerId());
 
         return expenseMapper.toResponse(expenseRepository.save(expense));
     }

@@ -37,6 +37,8 @@ public class ProcurementOrder {
     @Column(nullable = false, unique = true, updatable = false)
     private String purchaseOrderNumber;
 
+    private String ownerId;
+
     @Column(nullable = false)
     private String purchaseNeed;
 

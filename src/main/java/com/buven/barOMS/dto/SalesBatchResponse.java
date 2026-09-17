@@ -7,6 +7,7 @@ import java.util.List;
 public record SalesBatchResponse(
         String id,
         String batchNumber,
+        String ownerId,
         String status,
         List<SalesBatchItemResponse> items,
         List<SalesBatchPaymentResponse> payments,

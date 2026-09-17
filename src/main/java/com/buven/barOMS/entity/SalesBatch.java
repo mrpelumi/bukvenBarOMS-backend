@@ -38,6 +38,8 @@ public class SalesBatch {
     @Column(nullable = false, unique = true, updatable = false)
     private String batchNumber;
 
+    private String ownerId;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private SalesBatchStatus status = SalesBatchStatus.COMPLETED;

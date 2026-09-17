@@ -10,10 +10,12 @@ import jakarta.validation.Valid;
 import com.buven.barOMS.service.InventoryOverviewService;
 import com.buven.barOMS.service.StockItemService;
 import com.buven.barOMS.service.StockMovementService;
+import org.springframework.http.HttpHeaders;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -54,12 +56,18 @@ public class InventoryController {
     }
 
     @PostMapping("/transfers")
-    public List<StockMovementResponse> createStockTransfer(@Valid @RequestBody StockTransferRequest request) {
-        return stockItemService.transferStock(request);
+    public List<StockMovementResponse> createStockTransfer(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorizationHeader,
+            @Valid @RequestBody StockTransferRequest request
+    ) {
+        return stockItemService.transferStock(request, authorizationHeader);
     }
 
     @PostMapping("/adjustments")
-    public StockMovementResponse createStockAdjustment(@Valid @RequestBody StockAdjustmentRequest request) {
-        return stockItemService.adjustStock(request);
+    public StockMovementResponse createStockAdjustment(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorizationHeader,
+            @Valid @RequestBody StockAdjustmentRequest request
+    ) {
+        return stockItemService.adjustStock(request, authorizationHeader);
     }
 }

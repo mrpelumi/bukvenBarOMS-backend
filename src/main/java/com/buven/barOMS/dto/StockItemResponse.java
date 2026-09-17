@@ -5,6 +5,7 @@ import java.time.OffsetDateTime;
 
 public record StockItemResponse(
         String id,
+        String ownerId,
         String name,
         String sku,
         String category,

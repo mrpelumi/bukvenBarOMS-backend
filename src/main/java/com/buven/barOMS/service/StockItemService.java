@@ -38,19 +38,22 @@ public class StockItemService {
     private final ProductRepository productRepository;
     private final StockItemMapper stockItemMapper;
     private final StockMovementMapper stockMovementMapper;
+    private final CurrentUserService currentUserService;
 
     public StockItemService(
             StockItemRepository stockItemRepository,
             StockMovementRepository stockMovementRepository,
             ProductRepository productRepository,
             StockItemMapper stockItemMapper,
-            StockMovementMapper stockMovementMapper
+            StockMovementMapper stockMovementMapper,
+            CurrentUserService currentUserService
     ) {
         this.stockItemRepository = stockItemRepository;
         this.stockMovementRepository = stockMovementRepository;
         this.productRepository = productRepository;
         this.stockItemMapper = stockItemMapper;
         this.stockMovementMapper = stockMovementMapper;
+        this.currentUserService = currentUserService;
     }
 
     @Transactional(readOnly = true)
@@ -60,7 +63,8 @@ public class StockItemService {
     }
 
     @Transactional
-    public StockMovementResponse adjustStock(StockAdjustmentRequest request) {
+    public StockMovementResponse adjustStock(StockAdjustmentRequest request, String authorizationHeader) {
+        String ownerId = currentUserService.currentUser(authorizationHeader).ownerId();
         Product product = productRepository.findBySkuIgnoreCase(request.productSku())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
         ReceivingLocation location = ReceivingLocation.fromLabel(request.location());
@@ -70,7 +74,7 @@ public class StockItemService {
                     if (adjustmentReason == StockAdjustmentReason.COUNT_VARIANCE
                             && request.actualQuantity() != null
                             && request.actualQuantity() > 0) {
-                        return findOrCreateStockItem(product, location);
+                        return findOrCreateStockItem(product, location, ownerId);
                     }
 
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No stock exists at the selected location");
@@ -89,6 +93,7 @@ public class StockItemService {
                 savedStockItem,
                 product,
                 location,
+                ownerId,
                 adjustmentQuantity.direction(),
                 adjustmentQuantity.quantity(),
                 adjustmentReference(),
@@ -99,7 +104,8 @@ public class StockItemService {
     }
 
     @Transactional
-    public List<StockMovementResponse> transferStock(StockTransferRequest request) {
+    public List<StockMovementResponse> transferStock(StockTransferRequest request, String authorizationHeader) {
+        String ownerId = currentUserService.currentUser(authorizationHeader).ownerId();
         Product product = productRepository.findBySkuIgnoreCase(request.productSku())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
         ReceivingLocation sourceLocation = ReceivingLocation.fromLabel(request.fromLocation());
@@ -116,7 +122,7 @@ public class StockItemService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Transfer quantity is greater than available stock");
         }
 
-        StockItem destinationStockItem = findOrCreateStockItem(product, destinationLocation);
+        StockItem destinationStockItem = findOrCreateStockItem(product, destinationLocation, ownerId);
         BigDecimal transferUnitCost = transferUnitCost(sourceStockItem, product);
         String reference = transferReference();
         String reason = transferReason(sourceLocation, destinationLocation, request.notes());
@@ -132,6 +138,7 @@ public class StockItemService {
                         savedSourceStockItem,
                         product,
                         sourceLocation,
+                        ownerId,
                         StockMovementType.TRANSFER_OUT,
                         StockMovementDirection.OUT,
                         request.quantity(),
@@ -142,6 +149,7 @@ public class StockItemService {
                         savedDestinationStockItem,
                         product,
                         destinationLocation,
+                        ownerId,
                         StockMovementType.TRANSFER_IN,
                         StockMovementDirection.IN,
                         request.quantity(),
@@ -156,7 +164,7 @@ public class StockItemService {
     }
 
     @Transactional
-    public void receivePurchaseOrder(ProcurementOrder procurementOrder) {
+    public void receivePurchaseOrder(ProcurementOrder procurementOrder, String ownerId) {
         if (stockMovementRepository.existsByReferenceAndType(
                 procurementOrder.getPurchaseOrderNumber(),
                 StockMovementType.PURCHASE_RECEIPT
@@ -167,21 +175,23 @@ public class StockItemService {
         ReceivingLocation receivingLocation = procurementOrder.getReceivingLocation();
 
         for (ProcurementOrderItem item : procurementOrder.getItems()) {
-            StockItem stockItem = findOrCreateStockItem(item.getProduct(), receivingLocation);
+            StockItem stockItem = findOrCreateStockItem(item.getProduct(), receivingLocation, ownerId);
             stockItem.receive(item.getQuantity(), item.getUnitCost());
             StockItem savedStockItem = stockItemRepository.save(stockItem);
-            stockMovementRepository.save(purchaseReceiptMovement(procurementOrder, item, savedStockItem));
+            stockMovementRepository.save(purchaseReceiptMovement(procurementOrder, item, savedStockItem, ownerId));
         }
     }
 
     private StockMovement purchaseReceiptMovement(
             ProcurementOrder procurementOrder,
             ProcurementOrderItem item,
-            StockItem stockItem
+            StockItem stockItem,
+            String ownerId
     ) {
         StockMovement movement = new StockMovement();
         movement.setStockItem(stockItem);
         movement.setProduct(item.getProduct());
+        movement.setOwnerId(ownerId);
         movement.setLocation(procurementOrder.getReceivingLocation());
         movement.setType(StockMovementType.PURCHASE_RECEIPT);
         movement.setDirection(StockMovementDirection.IN);
@@ -197,6 +207,7 @@ public class StockItemService {
             StockItem stockItem,
             Product product,
             ReceivingLocation location,
+            String ownerId,
             StockMovementDirection direction,
             Integer quantity,
             String reference,
@@ -205,6 +216,7 @@ public class StockItemService {
         StockMovement movement = new StockMovement();
         movement.setStockItem(stockItem);
         movement.setProduct(product);
+        movement.setOwnerId(ownerId);
         movement.setLocation(location);
         movement.setType(StockMovementType.ADJUSTMENT);
         movement.setDirection(direction);
@@ -257,6 +269,7 @@ public class StockItemService {
             StockItem stockItem,
             Product product,
             ReceivingLocation location,
+            String ownerId,
             StockMovementType type,
             StockMovementDirection direction,
             Integer quantity,
@@ -266,6 +279,7 @@ public class StockItemService {
         StockMovement movement = new StockMovement();
         movement.setStockItem(stockItem);
         movement.setProduct(product);
+        movement.setOwnerId(ownerId);
         movement.setLocation(location);
         movement.setType(type);
         movement.setDirection(direction);
@@ -327,11 +341,14 @@ public class StockItemService {
         return reason.getLabel() + ": " + notes.trim();
     }
 
-    private StockItem findOrCreateStockItem(Product product, ReceivingLocation location) {
+    private StockItem findOrCreateStockItem(Product product, ReceivingLocation location, String ownerId) {
         StockItem stockItem = stockItemRepository.findByProductAndLocation(product, location)
                 .orElseGet(StockItem::new);
 
         stockItem.setProduct(product);
+        if (stockItem.getOwnerId() == null || stockItem.getOwnerId().isBlank()) {
+            stockItem.setOwnerId(ownerId);
+        }
         stockItem.setLocation(location);
         stockItem.setMinStockLevel(product.getMinStockLevel());
         stockItem.setReorderLevel(product.getReorderLevel());

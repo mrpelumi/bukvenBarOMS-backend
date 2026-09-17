@@ -34,6 +34,8 @@ public class Expense {
     @Column(nullable = false, unique = true, updatable = false)
     private String expenseNumber;
 
+    private String ownerId;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private ExpenseCategory category;

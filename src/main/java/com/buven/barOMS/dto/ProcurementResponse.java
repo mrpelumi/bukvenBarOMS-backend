@@ -6,6 +6,7 @@ import java.util.List;
 
 public record ProcurementResponse(
         String id,
+        String ownerId,
         String purchaseNeed,
         String supplier,
         LocalDate expectedDelivery,

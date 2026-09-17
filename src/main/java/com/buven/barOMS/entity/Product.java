@@ -27,6 +27,8 @@ public class Product {
     @Column(nullable = false, unique = true, updatable = false)
     private String sku;
 
+    private String ownerId;
+
     @Column(length = 500)
     private String productImageUrl;
 

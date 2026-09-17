@@ -43,19 +43,22 @@ public class SalesBatchService {
     private final StockItemRepository stockItemRepository;
     private final StockMovementRepository stockMovementRepository;
     private final SalesBatchMapper salesBatchMapper;
+    private final CurrentUserService currentUserService;
 
     public SalesBatchService(
             SalesBatchRepository salesBatchRepository,
             ProductRepository productRepository,
             StockItemRepository stockItemRepository,
             StockMovementRepository stockMovementRepository,
-            SalesBatchMapper salesBatchMapper
+            SalesBatchMapper salesBatchMapper,
+            CurrentUserService currentUserService
     ) {
         this.salesBatchRepository = salesBatchRepository;
         this.productRepository = productRepository;
         this.stockItemRepository = stockItemRepository;
         this.stockMovementRepository = stockMovementRepository;
         this.salesBatchMapper = salesBatchMapper;
+        this.currentUserService = currentUserService;
     }
 
     @Transactional(readOnly = true)
@@ -65,11 +68,13 @@ public class SalesBatchService {
     }
 
     @Transactional
-    public SalesBatchResponse createSalesBatch(CreateSalesBatchRequest request) {
+    public SalesBatchResponse createSalesBatch(CreateSalesBatchRequest request, String authorizationHeader) {
         validateTotals(request);
+        String ownerId = currentUserService.currentUser(authorizationHeader).ownerId();
 
         SalesBatch salesBatch = new SalesBatch();
         salesBatch.setBatchNumber(batchNumber());
+        salesBatch.setOwnerId(ownerId);
         salesBatch.setTotalAmount(request.totalAmount());
 
         Map<String, Product> productsBySku = new HashMap<>();
@@ -104,7 +109,7 @@ public class SalesBatchService {
 
         for (CreateSalesBatchItemRequest itemRequest : request.items()) {
             String skuKey = itemRequest.productSku().trim().toLowerCase(Locale.ROOT);
-            issueMainBarStock(productsBySku.get(skuKey), itemRequest.quantity(), savedSalesBatch.getBatchNumber());
+            issueMainBarStock(productsBySku.get(skuKey), itemRequest.quantity(), savedSalesBatch.getBatchNumber(), ownerId);
         }
 
         return salesBatchMapper.toResponse(savedSalesBatch);
@@ -139,7 +144,7 @@ public class SalesBatchService {
         return item;
     }
 
-    private void issueMainBarStock(Product product, Integer quantity, String reference) {
+    private void issueMainBarStock(Product product, Integer quantity, String reference, String ownerId) {
         StockItem stockItem = stockItemRepository.findByProductAndLocation(product, SALES_LOCATION)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "No Main Bar stock exists for product: " + product.getSku()));
 
@@ -149,13 +154,14 @@ public class SalesBatchService {
 
         stockItem.issue(quantity);
         StockItem savedStockItem = stockItemRepository.save(stockItem);
-        stockMovementRepository.save(saleMovement(savedStockItem, quantity, reference));
+        stockMovementRepository.save(saleMovement(savedStockItem, quantity, reference, ownerId));
     }
 
-    private StockMovement saleMovement(StockItem stockItem, Integer quantity, String reference) {
+    private StockMovement saleMovement(StockItem stockItem, Integer quantity, String reference, String ownerId) {
         StockMovement movement = new StockMovement();
         movement.setStockItem(stockItem);
         movement.setProduct(stockItem.getProduct());
+        movement.setOwnerId(ownerId);
         movement.setLocation(SALES_LOCATION);
         movement.setType(StockMovementType.SALE);
         movement.setDirection(StockMovementDirection.OUT);
