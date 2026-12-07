@@ -10,6 +10,8 @@ import java.util.Optional;
 public interface ProductRepository extends JpaRepository<Product, Long> {
     boolean existsBySkuIgnoreCase(String sku);
 
+    long countByCategory_Id(String categoryId);
+
     Optional<Product> findBySkuIgnoreCase(String sku);
 
     Page<Product> findAllByOrderByUpdatedAtDesc(Pageable pageable);

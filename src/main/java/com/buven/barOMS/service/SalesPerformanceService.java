@@ -150,8 +150,8 @@ public class SalesPerformanceService {
 
     private SalesRevenueMixResponse revenueMix(Category category, BigDecimal amount, BigDecimal total) {
         return new SalesRevenueMixResponse(
-                idForCategory(category),
-                category.getCategoryLabel(),
+                category.getId(),
+                category.getName(),
                 percentage(amount, total),
                 amount
         );
@@ -252,10 +252,6 @@ public class SalesPerformanceService {
 
     private String trendFromDetail(String detail) {
         return detail.startsWith("-") ? "down" : "up";
-    }
-
-    private String idForCategory(Category category) {
-        return category.name().toLowerCase(Locale.ROOT).replace('_', '-');
     }
 
     private record DateRange(OffsetDateTime start, OffsetDateTime end) {

@@ -6,6 +6,7 @@ import com.buven.barOMS.dto.ProductResponse;
 import com.buven.barOMS.dto.ProductStatusUpdateRequest;
 import com.buven.barOMS.dto.ProductUpdateRequest;
 import com.buven.barOMS.entity.Product;
+import com.buven.barOMS.entity.Category;
 import com.buven.barOMS.mapper.ProductMapper;
 import com.buven.barOMS.repository.ProductRepository;
 import org.springframework.data.domain.PageRequest;
@@ -19,15 +20,18 @@ public class ProductService {
     private final ProductRepository productRepository;
     private final ProductMapper productMapper;
     private final CurrentUserService currentUserService;
+    private final CategoryService categoryService;
 
     public ProductService(
             ProductRepository productRepository,
             ProductMapper productMapper,
-            CurrentUserService currentUserService
+            CurrentUserService currentUserService,
+            CategoryService categoryService
     ) {
         this.productRepository = productRepository;
         this.productMapper = productMapper;
         this.currentUserService = currentUserService;
+        this.categoryService = categoryService;
     }
 
     @Transactional
@@ -37,6 +41,8 @@ public class ProductService {
         }
 
         Product product = productMapper.toEntity(request);
+        Category category = categoryService.requireActiveCategory(request.category());
+        product.setCategory(category);
         product.setOwnerId(currentUserService.currentUser(authorizationHeader).ownerId());
         validateProductRules(product);
 

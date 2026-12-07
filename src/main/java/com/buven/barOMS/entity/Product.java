@@ -37,9 +37,13 @@ public class Product {
     @Column(nullable = false)
     private String brand;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private Category category = Category.BEER;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(
+            name = "category",
+            nullable = false,
+            foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT)
+    )
+    private Category category;
 
     @Column(nullable = false)
     private Boolean active = true;
@@ -78,7 +82,7 @@ public class Product {
         if (sku == null || sku.isBlank()){
             sku = "PRD-" + now.getYear() + "-"
                     + codePart(brand, 4) + "-"
-                    + codePart(category, 4) + "-"
+                    + codePart(category == null ? null : category.getName(), 4) + "-"
                     + codePart(unitOfPrice, 6) + "-"
                     + Long.toString(System.nanoTime(), 36).toUpperCase(Locale.ROOT);
         }

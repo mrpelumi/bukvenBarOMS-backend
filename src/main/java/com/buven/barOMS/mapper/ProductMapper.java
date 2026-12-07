@@ -18,11 +18,13 @@ public interface ProductMapper {
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "ownerId", ignore = true)
+    @Mapping(target = "category", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
     Product toEntity(ProductRequest request);
 
     @Mapping(target = "category", source = "category", qualifiedByName = "categoryLabel")
+    @Mapping(target = "categoryId", source = "category.id")
     @Mapping(target = "categoryColor", source = "category", qualifiedByName = "categoryColor")
     @Mapping(target = "unitOfPrice", source = "unitOfPrice", qualifiedByName = "unitLabel")
     ProductResponse toResponse(Product product);
@@ -38,22 +40,18 @@ public interface ProductMapper {
     @Mapping(target = "updatedAt", ignore = true)
     void updateProductFromRequest(ProductUpdateRequest request, @MappingTarget Product product);
 
-    default Category mapCategory(String label) {
-        return Category.fromLabel(label);
-    }
-
     default UnitOfPrice mapUnitOfPrice(String label) {
         return UnitOfPrice.fromLabel(label);
     }
 
     @Named("categoryLabel")
     default String categoryLabel(Category category) {
-        return category.getCategoryLabel();
+        return category.getName();
     }
 
     @Named("categoryColor")
     default String categoryColor(Category category) {
-        return category.getCategoryColor();
+        return category.getColor();
     }
 
     @Named("unitLabel")

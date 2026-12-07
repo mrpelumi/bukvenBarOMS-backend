@@ -11,6 +11,7 @@ public record ProductResponse(
         String name,
         String sku,
         String description,
+        String categoryId,
         String category,
         String categoryColor,
         String brand,

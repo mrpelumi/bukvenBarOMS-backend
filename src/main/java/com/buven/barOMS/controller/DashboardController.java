@@ -2,6 +2,7 @@ package com.buven.barOMS.controller;
 
 import com.buven.barOMS.dto.DashboardSummaryResponse;
 import com.buven.barOMS.service.DashboardService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -12,12 +13,9 @@ import java.time.LocalDate;
 
 @RestController
 @RequestMapping("/dashboard")
+@RequiredArgsConstructor
 public class DashboardController {
     private final DashboardService dashboardService;
-
-    public DashboardController(DashboardService dashboardService) {
-        this.dashboardService = dashboardService;
-    }
 
     @GetMapping("/summary")
     public DashboardSummaryResponse getDashboardSummary(

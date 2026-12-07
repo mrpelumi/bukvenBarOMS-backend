@@ -13,7 +13,6 @@ import com.buven.barOMS.entity.SalesBatch;
 import com.buven.barOMS.entity.StockItem;
 import com.buven.barOMS.entity.StockMovementDirection;
 import com.buven.barOMS.entity.StockMovementType;
-import com.buven.barOMS.entity.StockStatus;
 import com.buven.barOMS.repository.ExpenseRepository;
 import com.buven.barOMS.repository.ProcurementOrderItemRepository;
 import com.buven.barOMS.repository.ProcurementRepository;
@@ -210,14 +209,9 @@ public class DashboardService {
     }
 
     private DashboardInventoryHealthResponse inventoryHealth() {
-        List<StockItem> stockItems = stockItemRepository.findAll();
-        long totalStockItems = stockItems.size();
-        long availableStockItems = stockItems.stream()
-                .filter(item -> item.getStatus() == StockStatus.IN_STOCK)
-                .count();
-        long reorderRiskItems = stockItems.stream()
-                .filter(item -> item.getStatus() == StockStatus.LOW || item.getStatus() == StockStatus.CRITICAL)
-                .count();
+        long totalStockItems = stockItemRepository.count();
+        long availableStockItems = stockItemRepository.countInStock();
+        long reorderRiskItems = stockItemRepository.countReorderRisk();
         long receivedOrders = procurementRepository.countByStatus(ProcurementStatus.RECEIVED);
         long totalOrders = procurementRepository.count();
 
@@ -234,10 +228,7 @@ public class DashboardService {
     }
 
     private DashboardActionRequiredResponse actionRequired() {
-        List<StockItem> stockItems = stockItemRepository.findAll();
-        long criticalStockItems = stockItems.stream()
-                .filter(item -> item.getStatus() == StockStatus.LOW || item.getStatus() == StockStatus.CRITICAL)
-                .count();
+        long criticalStockItems = stockItemRepository.countReorderRisk();
 
         return new DashboardActionRequiredResponse(
                 criticalStockItems,

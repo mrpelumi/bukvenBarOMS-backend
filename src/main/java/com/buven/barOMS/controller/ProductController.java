@@ -5,6 +5,8 @@ import com.buven.barOMS.dto.ProductRequest;
 import com.buven.barOMS.dto.ProductResponse;
 import com.buven.barOMS.dto.ProductStatusUpdateRequest;
 import com.buven.barOMS.dto.ProductUpdateRequest;
+import com.buven.barOMS.dto.UnitOfPriceResponse;
+import com.buven.barOMS.entity.UnitOfPrice;
 import com.buven.barOMS.service.ProductService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
@@ -19,6 +21,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Arrays;
+import java.util.List;
 
 @RestController
 @RequestMapping("/products")
@@ -41,6 +46,17 @@ public class ProductController {
     @GetMapping
     public PaginatedResponse<ProductResponse> getProducts(@RequestParam(defaultValue = "0") int page) {
         return productService.getProducts(page);
+    }
+
+    @GetMapping("/unit-of-price")
+    public List<UnitOfPriceResponse> getUnitOfPriceOptions() {
+        return Arrays.stream(UnitOfPrice.values())
+                .map(unit -> new UnitOfPriceResponse(
+                        unit.name(),
+                        unit.getUnitLabel(),
+                        unit.getVolumeMilliliters()
+                ))
+                .toList();
     }
 
     @GetMapping("/{sku}")

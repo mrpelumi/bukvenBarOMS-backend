@@ -44,7 +44,7 @@ public class CurrentUserService {
                 firstTextClaim(claims, "given_name", "first_name"),
                 firstTextClaim(claims, "family_name", "last_name"),
                 firstTextClaim(claims, "picture", "avatar_url"),
-                groupClaim(claims.get("group")),
+                firstGroupClaim(claims, "group", "groups"),
                 roles(claims)
         );
     }
@@ -181,5 +181,16 @@ public class CurrentUserService {
 
         String value = groupClaim.asText(null);
         return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private String firstGroupClaim(JsonNode claims, String... claimNames) {
+        for (String claimName : claimNames) {
+            String group = groupClaim(claims.get(claimName));
+            if (group != null) {
+                return group;
+            }
+        }
+
+        return null;
     }
 }

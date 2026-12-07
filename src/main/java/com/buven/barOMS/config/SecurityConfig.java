@@ -21,6 +21,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/products/**").permitAll()
+                        .requestMatchers("/categories/**").permitAll()
                         .requestMatchers("/procurement/**").permitAll()
                         .requestMatchers("/inventory/**").permitAll()
                         .requestMatchers("/sales/**").permitAll()

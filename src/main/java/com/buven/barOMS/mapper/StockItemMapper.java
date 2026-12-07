@@ -13,7 +13,7 @@ public interface StockItemMapper {
 
     @Mapping(target = "name", source = "product.name")
     @Mapping(target = "sku", source = "product.sku")
-    @Mapping(target = "category", source = "product.category.categoryLabel")
+    @Mapping(target = "category", source = "product.category.name")
     @Mapping(target = "location", source = "location", qualifiedByName = "locationLabel")
     @Mapping(target = "reorder", source = "reorderLevel")
     @Mapping(target = "status", source = "status", qualifiedByName = "statusLabel")
