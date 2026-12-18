@@ -8,11 +8,12 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Named;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", uses = OwnerNameMapper.class)
 public interface StockItemMapper {
 
     @Mapping(target = "name", source = "product.name")
     @Mapping(target = "sku", source = "product.sku")
+    @Mapping(target = "ownerId", source = "ownerId", qualifiedByName = "ownerName")
     @Mapping(target = "category", source = "product.category.name")
     @Mapping(target = "location", source = "location", qualifiedByName = "locationLabel")
     @Mapping(target = "reorder", source = "reorderLevel")

@@ -36,8 +36,6 @@ import java.util.Set;
 
 @Service
 public class SalesBatchService {
-    private static final ReceivingLocation SALES_LOCATION = ReceivingLocation.MAIN_BAR;
-
     private final SalesBatchRepository salesBatchRepository;
     private final ProductRepository productRepository;
     private final StockItemRepository stockItemRepository;
@@ -67,14 +65,27 @@ public class SalesBatchService {
                 .map(salesBatchMapper::toResponse));
     }
 
+    @Transactional(readOnly = true)
+    public PaginatedResponse<SalesBatchResponse> getSalesBatchesForUser(int page, String userId, boolean admin) {
+        if (userId == null || userId.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authenticated user identity is required.");
+        }
+        var salesBatches = admin
+                ? salesBatchRepository.findAllByOrderByCreatedAtDesc(pageable(page))
+                : salesBatchRepository.findAllByOwnerIdOrderByCreatedAtDesc(userId, pageable(page));
+        return PaginatedResponse.from(salesBatches.map(salesBatchMapper::toResponse));
+    }
+
     @Transactional
     public SalesBatchResponse createSalesBatch(CreateSalesBatchRequest request, String authorizationHeader) {
         validateTotals(request);
+        ReceivingLocation salesLocation = parseLocation(request.location());
         String ownerId = currentUserService.currentUser(authorizationHeader).ownerId();
 
         SalesBatch salesBatch = new SalesBatch();
         salesBatch.setBatchNumber(batchNumber());
         salesBatch.setOwnerId(ownerId);
+        salesBatch.setLocation(salesLocation);
         salesBatch.setTotalAmount(request.totalAmount());
 
         Map<String, Product> productsBySku = new HashMap<>();
@@ -109,7 +120,13 @@ public class SalesBatchService {
 
         for (CreateSalesBatchItemRequest itemRequest : request.items()) {
             String skuKey = itemRequest.productSku().trim().toLowerCase(Locale.ROOT);
-            issueMainBarStock(productsBySku.get(skuKey), itemRequest.quantity(), savedSalesBatch.getBatchNumber(), ownerId);
+            issueStockFromLocation(
+                    productsBySku.get(skuKey),
+                    salesLocation,
+                    itemRequest.quantity(),
+                    savedSalesBatch.getBatchNumber(),
+                    ownerId
+            );
         }
 
         return salesBatchMapper.toResponse(savedSalesBatch);
@@ -144,25 +161,43 @@ public class SalesBatchService {
         return item;
     }
 
-    private void issueMainBarStock(Product product, Integer quantity, String reference, String ownerId) {
-        StockItem stockItem = stockItemRepository.findByProductAndLocation(product, SALES_LOCATION)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "No Main Bar stock exists for product: " + product.getSku()));
+    private void issueStockFromLocation(
+            Product product,
+            ReceivingLocation location,
+            Integer quantity,
+            String reference,
+            String ownerId
+    ) {
+        StockItem stockItem = stockItemRepository.findByProductAndLocation(product, location)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "No " + location.getLabel() + " stock exists for product: " + product.getSku()
+                ));
 
         if (stockItem.getAvailable() < quantity) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Insufficient Main Bar stock for product: " + product.getSku());
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Insufficient " + location.getLabel() + " stock for product: " + product.getSku()
+            );
         }
 
         stockItem.issue(quantity);
         StockItem savedStockItem = stockItemRepository.save(stockItem);
-        stockMovementRepository.save(saleMovement(savedStockItem, quantity, reference, ownerId));
+        stockMovementRepository.save(saleMovement(savedStockItem, location, quantity, reference, ownerId));
     }
 
-    private StockMovement saleMovement(StockItem stockItem, Integer quantity, String reference, String ownerId) {
+    private StockMovement saleMovement(
+            StockItem stockItem,
+            ReceivingLocation location,
+            Integer quantity,
+            String reference,
+            String ownerId
+    ) {
         StockMovement movement = new StockMovement();
         movement.setStockItem(stockItem);
         movement.setProduct(stockItem.getProduct());
         movement.setOwnerId(ownerId);
-        movement.setLocation(SALES_LOCATION);
+        movement.setLocation(location);
         movement.setType(StockMovementType.SALE);
         movement.setDirection(StockMovementDirection.OUT);
         movement.setQuantity(quantity);
@@ -171,6 +206,18 @@ public class SalesBatchService {
         movement.setReason("Sales batch finalized");
 
         return movement;
+    }
+
+    private ReceivingLocation parseLocation(String value) {
+        if (value == null || value.isBlank()) {
+            return ReceivingLocation.MAIN_BAR;
+        }
+
+        try {
+            return ReceivingLocation.fromLabel(value);
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, exception.getMessage());
+        }
     }
 
     private String batchNumber() {

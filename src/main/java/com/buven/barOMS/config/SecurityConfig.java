@@ -23,7 +23,9 @@ public class SecurityConfig {
                         .requestMatchers("/products/**").permitAll()
                         .requestMatchers("/categories/**").permitAll()
                         .requestMatchers("/procurement/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/inventory/movements").authenticated()
                         .requestMatchers("/inventory/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/sales/batches", "/sales/transactions").authenticated()
                         .requestMatchers("/sales/**").permitAll()
                         .requestMatchers("/expenses/**").permitAll()
                         .requestMatchers("/reports/**").permitAll()
@@ -36,6 +38,7 @@ public class SecurityConfig {
                         ).permitAll()
                         .anyRequest().authenticated()
                 )
+                .oauth2ResourceServer(oauth2 -> oauth2.jwt(org.springframework.security.config.Customizer.withDefaults()))
                 .build();
     }
 }

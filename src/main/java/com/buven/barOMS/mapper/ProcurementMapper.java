@@ -10,10 +10,11 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Named;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", uses = OwnerNameMapper.class)
 public interface ProcurementMapper {
 
     @Mapping(target = "id", source = "purchaseOrderNumber")
+    @Mapping(target = "ownerId", source = "ownerId", qualifiedByName = "ownerName")
     @Mapping(target = "receivingLocation", source = "receivingLocation", qualifiedByName = "receivingLocationLabel")
     @Mapping(target = "status", source = "status", qualifiedByName = "statusLabel")
     ProcurementResponse toResponse(ProcurementOrder procurementOrder);

@@ -13,6 +13,7 @@ import com.buven.barOMS.entity.SalesBatch;
 import com.buven.barOMS.entity.StockItem;
 import com.buven.barOMS.entity.StockMovementDirection;
 import com.buven.barOMS.entity.StockMovementType;
+import com.buven.barOMS.mapper.OwnerNameMapper;
 import com.buven.barOMS.repository.ExpenseRepository;
 import com.buven.barOMS.repository.ProcurementOrderItemRepository;
 import com.buven.barOMS.repository.ProcurementRepository;
@@ -52,6 +53,7 @@ public class DashboardService {
     private final ProcurementOrderItemRepository procurementOrderItemRepository;
     private final StockItemRepository stockItemRepository;
     private final StockMovementRepository stockMovementRepository;
+    private final OwnerNameMapper ownerNameMapper;
 
     public DashboardService(
             SalesBatchRepository salesBatchRepository,
@@ -60,7 +62,8 @@ public class DashboardService {
             ProcurementRepository procurementRepository,
             ProcurementOrderItemRepository procurementOrderItemRepository,
             StockItemRepository stockItemRepository,
-            StockMovementRepository stockMovementRepository
+            StockMovementRepository stockMovementRepository,
+            OwnerNameMapper ownerNameMapper
     ) {
         this.salesBatchRepository = salesBatchRepository;
         this.salesBatchItemRepository = salesBatchItemRepository;
@@ -69,6 +72,7 @@ public class DashboardService {
         this.procurementOrderItemRepository = procurementOrderItemRepository;
         this.stockItemRepository = stockItemRepository;
         this.stockMovementRepository = stockMovementRepository;
+        this.ownerNameMapper = ownerNameMapper;
     }
 
     @Transactional(readOnly = true)
@@ -247,7 +251,7 @@ public class DashboardService {
     private DashboardRecentSaleResponse recentSale(SalesBatch batch) {
         return new DashboardRecentSaleResponse(
                 batch.getBatchNumber(),
-                batch.getOwnerId(),
+                ownerNameMapper.ownerName(batch.getOwnerId()),
                 (long) batch.getItems().size(),
                 batch.getCreatedAt(),
                 batch.getTotalAmount(),

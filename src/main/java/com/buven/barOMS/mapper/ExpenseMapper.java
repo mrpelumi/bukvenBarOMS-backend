@@ -9,7 +9,7 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Named;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", uses = OwnerNameMapper.class)
 public interface ExpenseMapper {
 
     @Mapping(target = "id", ignore = true)
@@ -25,6 +25,7 @@ public interface ExpenseMapper {
 
     @Mapping(target = "id", source = "expenseNumber")
     @Mapping(target = "expenseNumber", source = "expenseNumber")
+    @Mapping(target = "ownerId", source = "ownerId", qualifiedByName = "ownerName")
     @Mapping(target = "category", source = "category", qualifiedByName = "categoryLabel")
     @Mapping(target = "status", source = "status", qualifiedByName = "statusValue")
     ExpenseResponse toResponse(Expense expense);

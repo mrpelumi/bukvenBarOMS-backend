@@ -55,7 +55,6 @@ public class CurrentUserService {
         }
 
         String token = authorizationHeader.substring(BEARER_PREFIX.length()).trim();
-        System.out.println("Keycloak JWT token: " + token);
         String[] tokenParts = token.split("\\.");
 
         if (tokenParts.length < 2) {

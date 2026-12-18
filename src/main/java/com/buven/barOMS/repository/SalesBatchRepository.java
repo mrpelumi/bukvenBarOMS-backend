@@ -16,6 +16,8 @@ public interface SalesBatchRepository extends JpaRepository<SalesBatch, Long> {
 
     Page<SalesBatch> findAllByOrderByCreatedAtDesc(Pageable pageable);
 
+    Page<SalesBatch> findAllByOwnerIdOrderByCreatedAtDesc(String ownerId, Pageable pageable);
+
     List<SalesBatch> findTop5ByOrderByCreatedAtDesc();
 
     @Query("""

@@ -13,11 +13,12 @@ import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", uses = OwnerNameMapper.class)
 public interface StockMovementMapper {
 
     @Mapping(target = "date", source = "createdAt", qualifiedByName = "movementDate")
     @Mapping(target = "product", source = "product.name")
+    @Mapping(target = "ownerId", source = "ownerId", qualifiedByName = "ownerName")
     @Mapping(target = "location", source = "location", qualifiedByName = "locationLabel")
     @Mapping(target = "type", source = "type", qualifiedByName = "typeLabel")
     @Mapping(target = "direction", source = "direction", qualifiedByName = "directionLabel")

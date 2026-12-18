@@ -3,6 +3,7 @@ package com.buven.barOMS.service;
 import com.buven.barOMS.dto.CurrentUserContext;
 import com.buven.barOMS.dto.UserProfileResponse;
 import com.buven.barOMS.entity.UserProfile;
+import com.buven.barOMS.mapper.OwnerNameMapper;
 import com.buven.barOMS.repository.UserProfileRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,10 +19,16 @@ public class UserProfileService {
 
     private final UserProfileRepository userProfileRepository;
     private final CurrentUserService currentUserService;
+    private final OwnerNameMapper ownerNameMapper;
 
-    public UserProfileService(UserProfileRepository userProfileRepository, CurrentUserService currentUserService) {
+    public UserProfileService(
+            UserProfileRepository userProfileRepository,
+            CurrentUserService currentUserService,
+            OwnerNameMapper ownerNameMapper
+    ) {
         this.userProfileRepository = userProfileRepository;
         this.currentUserService = currentUserService;
+        this.ownerNameMapper = ownerNameMapper;
     }
 
     @Transactional
@@ -47,7 +54,7 @@ public class UserProfileService {
     private UserProfileResponse toResponse(UserProfile profile) {
         return new UserProfileResponse(
                 profile.getId(),
-                profile.getOwnerId(),
+                ownerNameMapper.ownerName(profile.getOwnerId()),
                 profile.getEmail(),
                 profile.getDisplayName(),
                 profile.getFirstName(),

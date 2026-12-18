@@ -10,12 +10,19 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class SalesBatchMapper {
+    private final OwnerNameMapper ownerNameMapper;
+
+    public SalesBatchMapper(OwnerNameMapper ownerNameMapper) {
+        this.ownerNameMapper = ownerNameMapper;
+    }
+
     public SalesBatchResponse toResponse(SalesBatch salesBatch) {
         return new SalesBatchResponse(
                 salesBatch.getId().toString(),
                 salesBatch.getBatchNumber(),
-                salesBatch.getOwnerId(),
+                ownerNameMapper.ownerName(salesBatch.getOwnerId()),
                 salesBatch.getStatus().getLabel(),
+                salesBatch.getLocation() == null ? null : salesBatch.getLocation().getLabel(),
                 salesBatch.getItems().stream().map(this::toItemResponse).toList(),
                 salesBatch.getPayments().stream().map(this::toPaymentResponse).toList(),
                 salesBatch.getTotalAmount(),

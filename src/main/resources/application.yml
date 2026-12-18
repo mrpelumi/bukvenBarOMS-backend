@@ -18,5 +18,18 @@ spring:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8989/realms/barOMSRealm}
 server:
   port: 9292
+
+keycloak:
+  admin:
+    server-url: ${KEYCLOAK_SERVER_URL:http://localhost:8989}
+    realm: ${KEYCLOAK_REALM:barOMSRealm}
+    group: ${KEYCLOAK_ADMIN_GROUP:admin}
+    client-id: ${KEYCLOAK_ADMIN_CLIENT_ID:barOMSClient}
+    client-secret: ${KEYCLOAK_ADMIN_CLIENT_SECRET:KqpmldidMhyrd0BFJQgu3xUSBYMqQAZSwkJTHJ0E93M9JEBwZ3LVkfH8Bn2uGfYmlsgy0EkIkL9cgOwiK9pHbB}

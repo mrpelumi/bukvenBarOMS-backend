@@ -7,6 +7,8 @@ import com.buven.barOMS.repository.StockMovementRepository;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class StockMovementService {
@@ -25,6 +27,17 @@ public class StockMovementService {
     public PaginatedResponse<StockMovementResponse> getStockMovements(int page) {
         return PaginatedResponse.from(stockMovementRepository.findAllByOrderByCreatedAtDesc(pageable(page))
                 .map(stockMovementMapper::toResponse));
+    }
+
+    @Transactional(readOnly = true)
+    public PaginatedResponse<StockMovementResponse> getStockMovementsForUser(int page, String userId, boolean admin) {
+        if (userId == null || userId.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authenticated user identity is required.");
+        }
+        var movements = admin
+                ? stockMovementRepository.findAllByOrderByCreatedAtDesc(pageable(page))
+                : stockMovementRepository.findAllByOwnerIdOrderByCreatedAtDesc(userId, pageable(page));
+        return PaginatedResponse.from(movements.map(stockMovementMapper::toResponse));
     }
 
     private PageRequest pageable(int page) {

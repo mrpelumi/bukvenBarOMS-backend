@@ -44,6 +44,9 @@ public class SalesBatch {
     @Column(nullable = false)
     private SalesBatchStatus status = SalesBatchStatus.COMPLETED;
 
+    @Enumerated(EnumType.STRING)
+    private ReceivingLocation location;
+
     @Column(nullable = false, precision = 15, scale = 2)
     private BigDecimal totalAmount;
 

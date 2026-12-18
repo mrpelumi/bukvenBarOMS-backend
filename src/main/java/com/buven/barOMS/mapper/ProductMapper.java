@@ -13,7 +13,7 @@ import org.mapstruct.MappingTarget;
 import org.mapstruct.Named;
 import org.mapstruct.NullValuePropertyMappingStrategy;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", uses = OwnerNameMapper.class)
 public interface ProductMapper {
 
     @Mapping(target = "id", ignore = true)
@@ -23,6 +23,7 @@ public interface ProductMapper {
     @Mapping(target = "updatedAt", ignore = true)
     Product toEntity(ProductRequest request);
 
+    @Mapping(target = "ownerId", source = "ownerId", qualifiedByName = "ownerName")
     @Mapping(target = "category", source = "category", qualifiedByName = "categoryLabel")
     @Mapping(target = "categoryId", source = "category.id")
     @Mapping(target = "categoryColor", source = "category", qualifiedByName = "categoryColor")

@@ -17,6 +17,8 @@ public interface StockMovementRepository extends JpaRepository<StockMovement, Lo
 
     Page<StockMovement> findAllByOrderByCreatedAtDesc(Pageable pageable);
 
+    Page<StockMovement> findAllByOwnerIdOrderByCreatedAtDesc(String ownerId, Pageable pageable);
+
     boolean existsByReferenceAndType(String reference, StockMovementType type);
 
     @Query("""

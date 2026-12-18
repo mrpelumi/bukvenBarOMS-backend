@@ -9,6 +9,7 @@ public record SalesBatchResponse(
         String batchNumber,
         String ownerId,
         String status,
+        String location,
         List<SalesBatchItemResponse> items,
         List<SalesBatchPaymentResponse> payments,
         BigDecimal totalAmount,

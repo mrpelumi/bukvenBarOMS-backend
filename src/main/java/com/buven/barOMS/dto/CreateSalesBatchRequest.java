@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 import java.util.List;
 
 public record CreateSalesBatchRequest(
+        String location,
         @NotEmpty List<@Valid CreateSalesBatchItemRequest> items,
         @NotEmpty List<@Valid CreateSalesBatchPaymentRequest> payments,
         @NotNull @DecimalMin(value = "0.01") BigDecimal totalAmount
